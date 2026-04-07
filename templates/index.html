@@ -3,727 +3,119 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>블로그 댓글 AI 추천</title>
+    <title>BlogHelper 메뉴</title>
     <style>
-        * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
+        :root {
+            --bg-1: #f6f3ed;
+            --bg-2: #efe6d7;
+            --ink: #1f2933;
+            --brand: #0f6c5c;
+            --brand-2: #0d4f43;
+            --card: #fffdf8;
+            --muted: #6b7280;
         }
 
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
         body {
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            font-family: "Segoe UI", "Noto Sans KR", sans-serif;
             min-height: 100vh;
-            padding: 20px;
+            color: var(--ink);
+            background:
+                radial-gradient(circle at 10% 10%, #ffffff 0%, rgba(255,255,255,0) 30%),
+                radial-gradient(circle at 90% 90%, #e6f2ef 0%, rgba(230,242,239,0) 35%),
+                linear-gradient(130deg, var(--bg-1), var(--bg-2));
+            padding: 28px 16px;
         }
 
         .container {
-            max-width: 900px;
+            max-width: 980px;
             margin: 0 auto;
         }
 
-        header {
+        .hero {
+            margin-bottom: 24px;
             text-align: center;
-            color: white;
-            margin-bottom: 40px;
         }
 
-        header h1 {
-            font-size: 2.5em;
+        .hero h1 {
+            font-size: clamp(1.9rem, 3vw, 2.7rem);
             margin-bottom: 10px;
         }
 
-        header p {
-            font-size: 1.1em;
-            opacity: 0.9;
+        .hero p {
+            color: var(--muted);
+            font-size: 1.03rem;
         }
 
-        .controls {
-            background: white;
+        .menu-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+            gap: 16px;
+        }
+
+        .menu-card {
+            background: var(--card);
+            border: 1px solid #e8dfd1;
+            border-radius: 16px;
             padding: 20px;
-            border-radius: 10px;
-            margin-bottom: 20px;
+            box-shadow: 0 6px 20px rgba(31, 41, 51, 0.08);
             display: flex;
-            gap: 10px;
-            flex-wrap: wrap;
+            flex-direction: column;
+            gap: 12px;
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
         }
 
-        .url-input-section {
-            display: none;
-            background: white;
-            padding: 30px;
-            border-radius: 10px;
-            margin-bottom: 20px;
+        .menu-card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 10px 24px rgba(31, 41, 51, 0.14);
         }
 
-        .url-input-section.active {
-            display: block;
-        }
+        .menu-card h2 { font-size: 1.25rem; }
+        .menu-card p { color: var(--muted); line-height: 1.5; }
 
-        .url-input-section h2 {
-            color: #667eea;
-            margin-bottom: 15px;
-            font-size: 1.3em;
-        }
-
-        .url-input-group {
-            display: flex;
-            gap: 10px;
-            margin-bottom: 10px;
-        }
-
-        .url-input-group input {
-            flex: 1;
-            padding: 12px 15px;
-            border: 2px solid #e0e0e0;
-            border-radius: 5px;
-            font-size: 1em;
-            transition: border-color 0.3s;
-        }
-
-        .url-input-group input:focus {
-            outline: none;
-            border-color: #667eea;
-        }
-
-        .url-input-group button {
-            padding: 12px 30px;
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        .menu-link {
+            margin-top: auto;
+            display: inline-block;
+            text-decoration: none;
             color: white;
-            border: none;
-            border-radius: 5px;
-            cursor: pointer;
-            font-weight: bold;
-            transition: all 0.3s;
-        }
-
-        .url-input-group button:hover:not(.loading) {
-            transform: translateY(-2px);
-            box-shadow: 0 5px 20px rgba(102, 126, 234, 0.4);
-        }
-
-        .url-input-group button.loading {
-            opacity: 0.6;
-            cursor: not-allowed;
-        }
-
-        .url-hint {
-            color: #999;
-            font-size: 0.9em;
-            margin-top: 10px;
-        }
-
-        button {
-            padding: 10px 20px;
-            border: none;
-            border-radius: 5px;
-            cursor: pointer;
-            font-size: 1em;
-            transition: all 0.3s;
-        }
-
-        .btn-primary {
-            background: #667eea;
-            color: white;
-        }
-
-        .btn-primary:hover {
-            background: #5568d3;
-            transform: translateY(-2px);
-            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
-        }
-
-        .btn-primary:disabled {
-            background: #ccc;
-            cursor: not-allowed;
-            transform: none;
-        }
-
-        .btn-secondary {
-            background: #f0f0f0;
-            color: #333;
-        }
-
-        .btn-secondary:hover {
-            background: #e0e0e0;
-        }
-
-        .loading {
-            display: none;
-            text-align: center;
-            color: white;
-            font-size: 1.2em;
-            padding: 40px;
-        }
-
-        .loading.active {
-            display: block;
-        }
-
-        .comments-wrapper {
-            display: none;
-        }
-
-        .comments-wrapper.active {
-            display: block;
-        }
-
-        .stats {
-            background: white;
-            padding: 15px 20px;
+            background: linear-gradient(135deg, var(--brand), var(--brand-2));
+            padding: 10px 14px;
             border-radius: 10px;
-            margin-bottom: 20px;
-            color: #666;
-        }
-
-        .stats strong {
-            color: #667eea;
-        }
-
-        .comments-container {
-            margin-bottom: 20px;
-        }
-
-        .comment-item {
-            background: white;
-            border-radius: 10px;
-            padding: 20px;
-            margin-bottom: 20px;
-            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
-            border-left: 4px solid #667eea;
-        }
-
-        .comment-header {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            margin-bottom: 12px;
-        }
-
-        .comment-writer {
-            font-weight: bold;
-            font-size: 1.05em;
-            color: #333;
-        }
-
-        .comment-date {
-            font-size: 0.9em;
-            color: #999;
-        }
-
-        .comment-content {
-            background: #f9f9f9;
-            padding: 15px;
-            border-radius: 5px;
-            margin-bottom: 15px;
-            line-height: 1.6;
-            color: #444;
-        }
-
-        .replies {
-            margin-left: 20px;
-            padding-left: 15px;
-            border-left: 2px solid #ddd;
-        }
-
-        .reply-item {
-            background: #ffffff;
-            padding: 12px;
-            margin-bottom: 10px;
-            border-radius: 5px;
-            border-left: 3px solid #4CAF50;
-        }
-
-        .reply-writer {
             font-weight: 600;
-            color: #4CAF50;
-            margin-bottom: 5px;
-        }
-
-        .reply-content {
-            color: #555;
-            font-size: 0.95em;
-        }
-
-        .ai-suggestion {
-            background: linear-gradient(135deg, #e3f2fd 0%, #bbdefb 100%);
-            border-left: 4px solid #2196F3;
-            padding: 15px;
-            border-radius: 5px;
-            margin-top: 15px;
-        }
-
-        .ai-label {
-            font-weight: bold;
-            color: #1976D2;
-            margin-bottom: 8px;
-            display: flex;
-            align-items: center;
-            gap: 5px;
-        }
-
-        .ai-label::before {
-            content: '✨';
-        }
-
-        .ai-reply-text {
-            color: #1565C0;
-            background: white;
-            padding: 12px;
-            border-radius: 4px;
-            margin-bottom: 10px;
-            line-height: 1.5;
-            min-height: 20px;
-        }
-
-        .ai-reply-text.empty {
-            color: #999;
-            font-style: italic;
-        }
-
-        .button-group {
-            display: flex;
-            gap: 8px;
-        }
-
-        .btn-copy {
-            background: #4CAF50;
-            color: white;
-            flex: 1;
-            padding: 8px 12px;
-            font-size: 0.9em;
-        }
-
-        .btn-copy:hover:not(.loading) {
-            background: #45a049;
-        }
-
-        .btn-regenerate {
-            background: #FFC107;
-            color: #333;
-            flex: 1;
-            padding: 8px 12px;
-            font-size: 0.9em;
-        }
-
-        .btn-regenerate:hover:not(.loading) {
-            background: #FFB300;
-        }
-
-        .btn-regenerate.loading,
-        .btn-copy.loading {
-            opacity: 0.6;
-            cursor: not-allowed;
-        }
-
-        .generate-all-section {
-            display: none;
-            background: white;
-            padding: 20px;
-            border-radius: 10px;
             text-align: center;
-            margin-bottom: 20px;
         }
 
-        .generate-all-section.active {
-            display: block;
-        }
-
-        .btn-generate-all {
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            color: white;
-            padding: 15px 40px;
-            font-size: 1.1em;
-            font-weight: bold;
-            border: none;
-            border-radius: 5px;
-            cursor: pointer;
-            transition: all 0.3s;
-        }
-
-        .btn-generate-all:hover:not(.loading) {
-            transform: translateY(-2px);
-            box-shadow: 0 5px 20px rgba(102, 126, 234, 0.4);
-        }
-
-        .btn-generate-all.loading {
-            opacity: 0.6;
-            cursor: not-allowed;
-        }
-
-        .btn-generate-all.loading::after {
-            content: ' 생성 중...';
-        }
-
-        .toast {
-            position: fixed;
-            bottom: 20px;
-            right: 20px;
-            background: #4CAF50;
-            color: white;
-            padding: 15px 20px;
-            border-radius: 5px;
-            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.2);
-            display: none;
-            z-index: 1000;
-        }
-
-        .toast.active {
-            display: block;
-            animation: slideIn 0.3s ease-out;
-        }
-
-        @keyframes slideIn {
-            from {
-                transform: translateX(400px);
-            }
-            to {
-                transform: translateX(0);
-            }
-        }
-
-        .error-message {
-            background: #ffebee;
-            color: #c62828;
-            padding: 15px;
-            border-radius: 5px;
-            margin-bottom: 20px;
-            display: none;
-        }
-
-        .error-message.active {
-            display: block;
+        .hint {
+            margin-top: 18px;
+            color: var(--muted);
+            text-align: center;
+            font-size: 0.95rem;
         }
     </style>
 </head>
 <body>
     <div class="container">
-        <header>
-            <h1>네이버 포스트 댓글 생성기</h1>
-            <p>예비 파워블로거 이즈님을 위한 선물이에요.</p>
-        </header>
+        <section class="hero">
+            <h1>BlogHelper 핵심 기능</h1>
+            <p>네이버 블로그 댓글 운영을 위한 두 가지 AI 기능을 선택하세요</p>
+        </section>
 
-        <div class="url-input-section active" id="urlInputSection">
-            <h2>📝 블로그 URL 입력</h2>
-            <div class="url-input-group">
-                <input 
-                    type="text" 
-                    id="blogUrl" 
-                    placeholder="https://blog.naver.com/blogid/postno 또는 blogid/postno"
-                    onkeypress="if(event.key === 'Enter') crawlBlog()"
-                />
-                <button onclick="crawlBlog()">🔍 크롤링 시작</button>
-            </div>
-            <div class="url-hint">
-                💡 네이버 블로그 포스트 URL을 붙여넣으세요<br/>
-                예: https://blog.naver.com/saymydays/224226979476
-            </div>
-        </div>
+        <section class="menu-grid">
+            <article class="menu-card">
+                <h2>기능 1. 댓글 기반 대댓글 추천</h2>
+                <p>포스트 URL을 입력하면 댓글/대댓글을 크롤링해서, 아직 답글이 없는 댓글에 AI 대댓글을 추천합니다.</p>
+                <a class="menu-link" href="/feature/reply-comments">기능 1 시작하기</a>
+            </article>
 
-        <div class="controls" id="controls" style="display: none;">
-            <button class="btn-primary" onclick="reloadComments()">📥 댓글 다시 불러오기</button>
-            <button class="btn-secondary" onclick="backToUrlInput()">🔙 다시 크롤링하기</button>
-        </div>
+            <article class="menu-card">
+                <h2>기능 2. 본문 기반 댓글 추천</h2>
+                <p>포스트 제목/본문을 정적으로 분석해 요약한 뒤, 본문 맥락을 반영한 자연스러운 댓글 초안을 추천합니다.</p>
+                <a class="menu-link" href="/feature/post-comment">기능 2 시작하기</a>
+            </article>
+        </section>
 
-        <div class="error-message" id="errorMessage"></div>
-
-        <div class="loading" id="loading">
-            <p>⏳ 크롤링 중입니다... (1~2분 소요)</p>
-        </div>
-
-        <div class="comments-wrapper" id="commentsWrapper">
-            <div class="stats" id="stats">
-                답글이 필요한 댓글: <strong id="commentCount">0</strong>개
-            </div>
-
-            <div class="generate-all-section" id="generateAllSection">
-                <button class="btn-generate-all" onclick="generateAllReplies()">💬 댓글 일괄 생성하기</button>
-                <p style="margin-top: 10px; color: #666; font-size: 0.9em;">모든 댓글의 답글을 한 번에 생성합니다</p>
-            </div>
-
-            <div class="comments-container" id="commentsContainer"></div>
-        </div>
+        <p class="hint">기능 2는 iframe src를 통해 정적으로 본문을 가져오기 때문에 댓글 영역 동적 크롤링이 필요하지 않습니다.</p>
     </div>
-
-    <div class="toast" id="toast"></div>
-
-    <script>
-        const API_BASE = '/api';
-
-        function showLoading() {
-            document.getElementById('loading').classList.add('active');
-            document.getElementById('commentsWrapper').classList.remove('active');
-        }
-
-        function hideLoading() {
-            document.getElementById('loading').classList.remove('active');
-        }
-
-        function showError(message) {
-            const errorEl = document.getElementById('errorMessage');
-            errorEl.textContent = message;
-            errorEl.classList.add('active');
-        }
-
-        function hideError() {
-            document.getElementById('errorMessage').classList.remove('active');
-        }
-
-        function showToast(message) {
-            const toast = document.getElementById('toast');
-            toast.textContent = message;
-            toast.classList.add('active');
-            setTimeout(() => {
-                toast.classList.remove('active');
-            }, 2000);
-        }
-
-        async function crawlBlog() {
-            const urlInput = document.getElementById('blogUrl');
-            const blogUrl = urlInput.value.trim();
-
-            if (!blogUrl) {
-                showError('URL을 입력해주세요.');
-                return;
-            }
-
-            const crawlButton = event.target;
-            crawlButton.classList.add('loading');
-            crawlButton.disabled = true;
-            hideError();
-            showLoading();
-
-            const loading = document.getElementById('loading');
-            loading.querySelector('p').textContent = '⏳ 크롤링 중입니다... (1~2분 소요)';
-
-            try {
-                const response = await fetch(`${API_BASE}/crawl`, {
-                    method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json'
-                    },
-                    body: JSON.stringify({ url: blogUrl })
-                });
-
-                const data = await response.json();
-
-                if (data.success) {
-                    // URL 입력 섹션 숨김
-                    document.getElementById('urlInputSection').classList.remove('active');
-                    
-                    // 컨트롤 버튼 표시
-                    document.getElementById('controls').style.display = 'flex';
-                    
-                    showToast(`✅ ${data.message}`);
-                    
-                    // 댓글 로드
-                    await loadComments();
-                } else {
-                    showError(`크롤링 실패: ${data.error}`);
-                    hideLoading();
-                }
-            } catch (error) {
-                showError(`요청 실패: ${error.message}`);
-                hideLoading();
-            } finally {
-                crawlButton.classList.remove('loading');
-                crawlButton.disabled = false;
-            }
-        }
-
-        function backToUrlInput() {
-            document.getElementById('urlInputSection').classList.add('active');
-            document.getElementById('controls').style.display = 'none';
-            document.getElementById('commentsWrapper').classList.remove('active');
-            document.getElementById('blogUrl').value = '';
-            hideError();
-        }
-
-        async function generateReply(button, commentContent, commenterName, replyIndex) {
-            button.classList.add('loading');
-            button.disabled = true;
-
-            try {
-                const response = await fetch(`${API_BASE}/generate-reply`, {
-                    method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json'
-                    },
-                    body: JSON.stringify({
-                        content: commentContent,
-                        writer: commenterName
-                    })
-                });
-
-                const data = await response.json();
-
-                if (data.success) {
-                    const replyText = document.getElementById(`reply-${replyIndex}`);
-                    replyText.textContent = data.reply;
-                    replyText.classList.remove('empty');
-                    showToast('✅ 답글이 생성되었습니다!');
-                } else {
-                    showError(`오류: ${data.error}`);
-                }
-            } catch (error) {
-                showError(`요청 실패: ${error.message}`);
-            } finally {
-                button.classList.remove('loading');
-                button.disabled = false;
-            }
-        }
-
-        async function generateAllReplies() {
-            const button = document.querySelector('.btn-generate-all');
-            button.classList.add('loading');
-            button.disabled = true;
-
-            const container = document.getElementById('commentsContainer');
-            const replyTexts = container.querySelectorAll('.ai-reply-text');
-
-            try {
-                // 현재 로드된 댓글들 가져오기
-                let comments = [];
-                const response = await fetch(`${API_BASE}/comments`);
-                const data = await response.json();
-                comments = data.comments;
-
-                if (!comments.length) {
-                    showError('댓글이 없습니다.');
-                    return;
-                }
-
-                // 일괄 생성 API 호출
-                const generateResponse = await fetch(`${API_BASE}/generate-all-replies`, {
-                    method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json'
-                    },
-                    body: JSON.stringify({ comments })
-                });
-
-                const generatedData = await generateResponse.json();
-
-                if (generatedData.success) {
-                    // 생성된 답글들을 UI에 반영
-                    Object.entries(generatedData.replies).forEach(([index, reply]) => {
-                        const replyEl = document.getElementById(`reply-${index}`);
-                        if (replyEl) {
-                            replyEl.textContent = reply;
-                            replyEl.classList.remove('empty');
-                        }
-                    });
-                    showToast(`✅ ${Object.keys(generatedData.replies).length}개 댓글의 답글이 생성되었습니다!`);
-                } else {
-                    showError(`오류: ${generatedData.error}`);
-                }
-            } catch (error) {
-                showError(`요청 실패: ${error.message}`);
-            } finally {
-                button.classList.remove('loading');
-                button.disabled = false;
-            }
-        }
-
-        function copyToClipboard(text) {
-            navigator.clipboard.writeText(text).then(() => {
-                showToast('✅ 복사되었습니다!');
-            }).catch(err => {
-                showError(`복사 실패: ${err.message}`);
-            });
-        }
-
-        function createCommentHTML(comment, index) {
-            const replies = comment.replies || [];
-            
-            let repliesHTML = '';
-            if (replies.length > 0) {
-                repliesHTML = '<div class="replies">';
-                replies.forEach(reply => {
-                    repliesHTML += `
-                        <div class="reply-item">
-                            <div class="reply-writer">👑 ${reply.writer} ${reply.is_blog_owner ? '(블로그주인)' : ''}</div>
-                            <div class="reply-content">${reply.content}</div>
-                        </div>
-                    `;
-                });
-                repliesHTML += '</div>';
-            }
-            
-            return `
-                <div class="comment-item">
-                    <div class="comment-header">
-                        <span class="comment-writer">💬 ${comment.writer}</span>
-                        <span class="comment-date">${comment.date}</span>
-                    </div>
-                    <div class="comment-content">${comment.content}</div>
-                    ${repliesHTML}
-                    <div class="ai-suggestion">
-                        <div class="ai-label">추천 답글</div>
-                        <div class="ai-reply-text empty" id="reply-${index}">아직 생성되지 않음</div>
-                        <div class="button-group">
-                            <button class="btn-copy" onclick="copyToClipboard(document.getElementById('reply-${index}').textContent)">
-                                📋 복사
-                            </button>
-                            <button class="btn-regenerate" onclick="generateReply(this, '${comment.content.replace(/'/g, "\\'")}', '${comment.writer.replace(/'/g, "\\'")}', ${index})">
-                                🔄 재생성
-                            </button>
-                        </div>
-                    </div>
-                </div>
-            `;
-        }
-
-        async function loadComments() {
-            hideError();
-            showLoading();
-
-            try {
-                const response = await fetch(`${API_BASE}/comments`);
-                const data = await response.json();
-
-                if (!data.success) {
-                    showError('댓글 로드 실패');
-                    return;
-                }
-
-                const comments = data.comments;
-                
-                if (comments.length === 0) {
-                    showError('답글이 필요한 댓글이 없습니다.');
-                    hideLoading();
-                    return;
-                }
-
-                document.getElementById('commentCount').textContent = comments.length;
-                
-                const container = document.getElementById('commentsContainer');
-                container.innerHTML = comments.map((comment, index) => 
-                    createCommentHTML(comment, index)
-                ).join('');
-                
-                // 일괄 생성 섹션 표시
-                document.getElementById('generateAllSection').classList.add('active');
-                document.getElementById('commentsWrapper').classList.add('active');
-                hideLoading();
-
-            } catch (error) {
-                showError(`오류: ${error.message}`);
-                hideLoading();
-            }
-        }
-
-        async function reloadComments() {
-            await loadComments();
-        }
-
-        // 페이지 로드 시 항상 URL 입력 화면부터 시작
-        window.addEventListener('load', () => {
-            document.getElementById('urlInputSection').classList.add('active');
-            document.getElementById('controls').style.display = 'none';
-            document.getElementById('commentsWrapper').classList.remove('active');
-        });
-    </script>
 </body>
 </html>

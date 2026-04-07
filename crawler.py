@@ -12,6 +12,7 @@ from bs4 import BeautifulSoup
 import time
 import json
 import sys
+import re
 
 
 class NaverBlogCommentCrawler:
@@ -19,6 +20,139 @@ class NaverBlogCommentCrawler:
         self.blog_url = blog_url
         self.driver = None
         self.comments = []
+        self.post_title = ""
+        self.post_summary = ""
+
+    def _normalize_text(self, text):
+        """공백 정리"""
+        return re.sub(r'\s+', ' ', text or '').strip()
+
+    def _is_secret_comment(self, writer, content):
+        """비밀 댓글/비정상 댓글 여부 판별"""
+        normalized_writer = self._normalize_text(writer)
+        normalized_content = self._normalize_text(content)
+        if normalized_writer == "Unknown":
+            return True
+        if normalized_content in {"", "No content"}:
+            return True
+        return False
+
+    def _split_sentences(self, text):
+        """문장 단위로 분리"""
+        normalized = self._normalize_text(text)
+        if not normalized:
+            return []
+
+        parts = re.split(r'(?<=[.!?])\s+|\n+', normalized)
+        sentences = []
+        for part in parts:
+            sentence = self._normalize_text(part)
+            if len(sentence) >= 10:
+                sentences.append(sentence)
+        return sentences
+
+    def _extract_keywords(self, text, top_n=8):
+        """단순 빈도 기반 키워드 추출"""
+        stopwords = {
+            '그리고', '하지만', '그래서', '정말', '진짜', '오늘', '이번', '그냥', '이런',
+            '저런', '같은', '있는', '없는', '입니다', '있습니다', '합니다', '했어요',
+            '있어요', '네요', '후기', '포스팅', '사진', '메뉴', '가격'
+        }
+        words = re.findall(r'[가-힣A-Za-z0-9]{2,}', text or '')
+        counter = {}
+        for word in words:
+            if word in stopwords:
+                continue
+            counter[word] = counter.get(word, 0) + 1
+
+        sorted_words = sorted(counter.items(), key=lambda x: x[1], reverse=True)
+        return [word for word, _ in sorted_words[:top_n]]
+
+    def summarize_post_content(self, title, content):
+        """AI 없이 규칙 기반으로 본문 요약 생성"""
+        full_text = self._normalize_text(content)
+        if not full_text:
+            return ""
+
+        sentences = self._split_sentences(full_text)
+        if not sentences:
+            return full_text[:350]
+
+        keywords = self._extract_keywords(f"{title} {full_text}")
+        selected = []
+
+        # 제목과 연관된 키워드가 포함된 문장을 우선 선택
+        for sentence in sentences:
+            if len(selected) >= 4:
+                break
+
+            score = 0
+            for keyword in keywords[:5]:
+                if keyword in sentence:
+                    score += 1
+
+            # 너무 짧거나 형식적인 문장은 제외
+            if score == 0 and len(sentence) < 25:
+                continue
+            if any(noisy in sentence for noisy in ['공감', '댓글', '이웃', '좋아요', '광고']):
+                continue
+
+            selected.append((score, sentence))
+
+        if not selected:
+            selected = [(0, sentence) for sentence in sentences[:4]]
+
+        selected.sort(key=lambda x: x[0], reverse=True)
+        ordered = [sentence for _, sentence in selected[:3]]
+        summary = ' '.join(ordered)
+
+        # 프롬프트 길이 제어
+        return summary[:450].strip()
+
+    def extract_post_context(self):
+        """페이지 HTML 구조를 분석해 제목/본문을 정적으로 추출"""
+        try:
+            soup = BeautifulSoup(self.driver.page_source, 'html.parser')
+
+            title_selectors = [
+                'div.se-title-text span',
+                'h3.se_textarea',
+                'span.pcol1.itemSubjectBoldfont',
+                'title'
+            ]
+
+            content_selectors = [
+                'div.se-main-container',
+                'div#postViewArea',
+                'div.post_ct'
+            ]
+
+            title = ''
+            for selector in title_selectors:
+                node = soup.select_one(selector)
+                if node:
+                    title = self._normalize_text(node.get_text(' ', strip=True))
+                    if title:
+                        break
+
+            content = ''
+            for selector in content_selectors:
+                node = soup.select_one(selector)
+                if node:
+                    content = self._normalize_text(node.get_text(' ', strip=True))
+                    if content:
+                        break
+
+            self.post_title = title
+            self.post_summary = self.summarize_post_content(title, content)
+
+            print(f"[+] 포스트 제목 추출: {self.post_title[:60] if self.post_title else '없음'}")
+            print(f"[+] 포스트 요약 생성: {len(self.post_summary)}자")
+            return True
+
+        except Exception as e:
+            print(f"[!] 포스트 컨텍스트 추출 오류: {e}")
+            return False
         
     def start_driver(self):
         """Chrome 드라이버 시작"""
@@ -192,6 +326,11 @@ class NaverBlogCommentCrawler:
                     content_elem = item.select_one('span.u_cbox_contents')
                     content = content_elem.get_text(strip=True) if content_elem else "No content"
                     comment_data['content'] = content
+
+                    # 비밀 댓글(Unknown/No content)은 노출/추천 대상에서 제외
+                    if self._is_secret_comment(writer, content):
+                        print(f"  [SKIP] 비밀 댓글 제외: writer={writer}, content={content[:20]}")
+                        continue
                     
                     # 시간
                     date_elem = item.select_one('span.u_cbox_date')
@@ -223,6 +362,9 @@ class NaverBlogCommentCrawler:
                                 reply_content = reply_item.select_one('span.u_cbox_contents')
                                 reply_text = reply_content.get_text(strip=True) if reply_content else "No content"
                                 reply_data['content'] = reply_text
+
+                                if self._is_secret_comment(reply_writer, reply_text):
+                                    continue
                                 
                                 # 대댓글 시간
                                 reply_date = reply_item.select_one('span.u_cbox_date')
@@ -273,6 +415,9 @@ class NaverBlogCommentCrawler:
         target_comments = []
         
         for comment in self.comments:
+            if self._is_secret_comment(comment.get('writer', ''), comment.get('content', '')):
+                continue
+
             # 블로그 주인 자신의 댓글은 제외
             if comment.get('is_blog_owner'):
                 continue
@@ -322,7 +467,9 @@ class NaverBlogCommentCrawler:
             'metadata': {
                 'total_comments': len(self.comments),
                 'need_reply': len(target),
-                'url': self.blog_url
+                'url': self.blog_url,
+                'post_title': self.post_title,
+                'post_summary': self.post_summary
             },
             'comments': target
         }
@@ -341,6 +488,7 @@ class NaverBlogCommentCrawler:
             
             self.start_driver()
             self.navigate_to_iframe()
+            self.extract_post_context()
             
             # 댓글 버튼 찾기
             button = self.find_comment_button()
