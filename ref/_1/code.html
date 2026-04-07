@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+
+<html class="light" lang="ko"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>AI 답글 추천 - BlogHelper</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700;800&amp;family=Inter:wght@400;500;600&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    "colors": {
+                        "on-error-container": "#6e0523",
+                        "secondary-fixed": "#e3dfff",
+                        "on-secondary-container": "#4c45a1",
+                        "on-surface": "#2d3335",
+                        "inverse-surface": "#0c0f10",
+                        "tertiary-container": "#fc52a1",
+                        "inverse-primary": "#8c7fff",
+                        "surface-variant": "#dee3e6",
+                        "on-tertiary-fixed": "#000000",
+                        "on-primary-container": "#000000",
+                        "on-surface-variant": "#5a6062",
+                        "inverse-on-surface": "#9b9d9e",
+                        "surface-dim": "#d5dbdd",
+                        "outline-variant": "#adb3b5",
+                        "background": "#f8f9fa",
+                        "error-container": "#f97386",
+                        "secondary-dim": "#4e46a3",
+                        "error": "#a8364b",
+                        "tertiary": "#b6126b",
+                        "surface": "#f8f9fa",
+                        "tertiary-fixed": "#fc52a1",
+                        "primary-fixed": "#8172fe",
+                        "on-secondary-fixed": "#39318e",
+                        "on-secondary-fixed-variant": "#564fac",
+                        "surface-container-low": "#f1f4f5",
+                        "tertiary-fixed-dim": "#eb4494",
+                        "on-background": "#2d3335",
+                        "surface-container-lowest": "#ffffff",
+                        "primary-dim": "#4d39c7",
+                        "secondary-container": "#e3dfff",
+                        "on-error": "#fff7f7",
+                        "on-primary-fixed": "#000000",
+                        "error-dim": "#6b0221",
+                        "outline": "#767c7e",
+                        "on-tertiary": "#fff7f7",
+                        "primary-container": "#8172fe",
+                        "on-primary": "#fcf7ff",
+                        "primary-fixed-dim": "#7465f0",
+                        "secondary": "#5a53b0",
+                        "surface-container": "#ebeef0",
+                        "surface-container-highest": "#dee3e6",
+                        "secondary-fixed-dim": "#d4cfff",
+                        "on-tertiary-container": "#2f0017",
+                        "on-primary-fixed-variant": "#080039",
+                        "on-tertiary-fixed-variant": "#440024",
+                        "surface-container-high": "#e5e9eb",
+                        "surface-tint": "#5948d3",
+                        "surface-bright": "#f8f9fa",
+                        "tertiary-dim": "#a3005f",
+                        "on-secondary": "#fcf7ff",
+                        "primary": "#5948d3"
+                    },
+                    "borderRadius": {
+                        "DEFAULT": "0.25rem",
+                        "lg": "0.5rem",
+                        "xl": "0.75rem",
+                        "full": "9999px"
+                    },
+                    "fontFamily": {
+                        "headline": ["Manrope"],
+                        "body": ["Inter"],
+                        "label": ["Inter"]
+                    }
+                },
+            },
+        }
+    </script>
+<style>
+        .material-symbols-outlined {
+            font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+        }
+        .glass-panel {
+            background: rgba(255, 255, 255, 0.7);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+        }
+    </style>
+</head>
+<body class="bg-background font-body text-on-surface flex flex-col min-h-screen">
+<!-- TopNavBar -->
+<nav class="fixed top-0 w-full z-50 bg-white/80 dark:bg-slate-900/80 backdrop-blur-xl shadow-[0_12px_32px_rgba(45,51,53,0.06)]">
+<div class="flex justify-between items-center h-20 px-8 max-w-7xl mx-auto">
+<div class="text-2xl font-black text-[#5948d3] dark:text-[#8172fe] tracking-tighter font-['Manrope']">
+                BlogHelper
+            </div>
+<div class="hidden md:flex gap-8 items-center font-['Manrope'] font-semibold tracking-tight">
+<a class="text-[#5948d3] dark:text-[#8172fe] border-b-2 border-[#5948d3] pb-1" href="#">기능</a>
+<a class="text-slate-600 dark:text-slate-400 hover:text-[#5948d3] transition-all duration-300" href="#">튜토리얼</a>
+<a class="text-slate-600 dark:text-slate-400 hover:text-[#5948d3] transition-all duration-300" href="#">요금제</a>
+</div>
+<div class="flex gap-4 items-center">
+<button class="material-symbols-outlined p-2 text-slate-600 hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-all duration-300 rounded-full active:scale-95" data-icon="account_circle">account_circle</button>
+<button class="material-symbols-outlined p-2 text-slate-600 hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-all duration-300 rounded-full active:scale-95" data-icon="settings">settings</button>
+</div>
+</div>
+</nav>
+<main class="flex-grow pt-32 pb-20 px-6">
+<div class="max-w-4xl mx-auto">
+<!-- Hero Section -->
+<section class="text-center mb-16">
+<div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-secondary-container/40 text-on-secondary-container text-xs font-semibold mb-6 border border-outline-variant/15">
+<span class="material-symbols-outlined text-sm" data-icon="auto_awesome" style="font-variation-settings: 'FILL' 1;">auto_awesome</span>
+                    AI 기반 분석
+                </div>
+<h1 class="font-headline text-5xl md:text-6xl font-extrabold tracking-tighter text-on-surface mb-6">
+                    AI 답글 추천
+                </h1>
+<p class="font-body text-lg text-on-surface-variant max-w-2xl mx-auto leading-relaxed">
+                    블로그 포스트 URL을 입력하면 스마트 어시스턴트가 완벽한 참여 전략을 구성합니다. 콘텐츠를 분석하여 의미 있는 상호작용을 추천합니다.
+                </p>
+</section>
+<!-- Main Input Area -->
+<div class="relative">
+<!-- Decorative element -->
+<div class="absolute -top-12 -right-12 w-64 h-64 bg-primary-container/10 rounded-full blur-3xl -z-10"></div>
+<div class="absolute -bottom-12 -left-12 w-48 h-48 bg-tertiary-container/10 rounded-full blur-3xl -z-10"></div>
+<div class="glass-panel p-10 md:p-12 rounded-[2rem] shadow-[0_20px_50px_rgba(45,51,53,0.04)] border border-outline-variant/10">
+<div class="flex flex-col gap-8">
+<div class="space-y-4">
+<label class="font-headline text-sm font-bold tracking-wider text-on-surface uppercase ml-1" for="post-url">
+                                블로그 포스트 URL
+                            </label>
+<div class="relative group">
+<div class="absolute inset-y-0 left-5 flex items-center pointer-events-none text-outline">
+<span class="material-symbols-outlined" data-icon="link">link</span>
+</div>
+<input class="w-full pl-14 pr-6 py-5 bg-surface-container-lowest border-outline-variant/20 rounded-xl text-on-surface placeholder:text-outline focus:ring-4 focus:ring-primary-container/20 focus:border-primary transition-all duration-300 font-body text-lg" id="post-url" placeholder="https://blog.naver.com/아이디/글번호..." type="url"/>
+</div>
+</div>
+<div class="flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
+<div class="flex items-start gap-3 p-4 bg-surface-container-low rounded-xl max-w-md">
+<span class="material-symbols-outlined text-primary mt-0.5" data-icon="info">info</span>
+<div class="text-sm text-on-surface-variant leading-snug">
+<strong class="text-on-surface">네이버 블로그 팁:</strong> URL이 공개 상태인지 확인하세요. 브라우저 주소창에서 주소를 직접 복사하면 가장 정확합니다.
+                                </div>
+</div>
+<button class="w-full md:w-auto px-10 py-5 bg-gradient-to-br from-primary to-primary-container text-on-primary font-headline font-bold rounded-xl shadow-lg shadow-primary/20 hover:shadow-xl hover:shadow-primary/30 transition-all duration-300 active:scale-95 flex items-center justify-center gap-3">
+                                수집 시작하기
+                                <span class="material-symbols-outlined" data-icon="arrow_forward">arrow_forward</span>
+</button>
+</div>
+</div>
+</div>
+</div>
+<!-- Asymmetric Supporting Content -->
+<div class="mt-24 grid md:grid-cols-2 gap-12 items-center">
+<div class="order-2 md:order-1">
+<h3 class="font-headline text-3xl font-bold tracking-tight text-on-surface mb-4">
+                        즉각적인 인사이트
+                    </h3>
+<p class="text-on-surface-variant mb-8 leading-relaxed">
+                        저희 엔진은 단순히 단어를 읽지 않습니다. 감정, 기술적 깊이, 커뮤니티 톤을 이해하여 진정성 있게 느껴지는 답글을 제안합니다.
+                    </p>
+<ul class="space-y-4">
+<li class="flex items-center gap-3">
+<div class="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center text-primary">
+<span class="material-symbols-outlined text-sm" data-icon="check" style="font-variation-settings: 'wght' 700;">check</span>
+</div>
+<span class="font-medium">감정 인식 매칭</span>
+</li>
+<li class="flex items-center gap-3">
+<div class="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center text-primary">
+<span class="material-symbols-outlined text-sm" data-icon="check" style="font-variation-settings: 'wght' 700;">check</span>
+</div>
+<span class="font-medium">키워드 밀도 분석</span>
+</li>
+<li class="flex items-center gap-3">
+<div class="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center text-primary">
+<span class="material-symbols-outlined text-sm" data-icon="check" style="font-variation-settings: 'wght' 700;">check</span>
+</div>
+<span class="font-medium">독자 참여 점수</span>
+</li>
+</ul>
+</div>
+<div class="order-1 md:order-2">
+<div class="aspect-square rounded-3xl overflow-hidden shadow-2xl rotate-3 bg-surface-container-high">
+<img alt="Editorial Workspace" class="w-full h-full object-cover" data-alt="Modern minimalist home office with a laptop, ceramic mug, and green plants in soft natural light, editorial photography style" src="https://lh3.googleusercontent.com/aida-public/AB6AXuA1z5OehGEIVxQ-kAl02xXNfI-ih6jx15b2vCXrTBY8nl-pluuAUJT0YlwpIKyyOHNLa4TPwNY1Zgl5KUsY35Zc_Q41XT-hq56uJgCYkzbLURL7_cBE6HfR5Zu828D28Ifr8Smv-vMDaY_1XN2hskDZmjz4yer_nrL4oRejo03uLcgCYWIKDyUsr_XCAfxjtMGel_lcexLy1bKg5ibeotlPoGh0o6AvEfcDrMztl6sISSRR9fCFFzlV5iJeaT9lFX75VXgXgRCotztw"/>
+</div>
+</div>
+</div>
+</div>
+</main>
+<!-- Footer -->
+<footer class="w-full py-12 mt-auto bg-slate-50 dark:bg-slate-950">
+<div class="flex flex-col md:flex-row justify-between items-center px-8 max-w-7xl mx-auto gap-4">
+<div class="font-['Manrope'] font-bold text-slate-900 dark:text-slate-100">
+                BlogHelper
+            </div>
+<div class="font-['Inter'] text-sm text-slate-500 opacity-80">
+                © 2024 BlogHelper. Crafted for the Ethereal Workspace.
+            </div>
+<div class="flex gap-6">
+<a class="text-slate-500 hover:text-slate-800 dark:hover:text-slate-200 transition-colors text-sm" href="#">Privacy Policy</a>
+<a class="text-slate-500 hover:text-slate-800 dark:hover:text-slate-200 transition-colors text-sm" href="#">Terms of Service</a>
+<a class="text-slate-500 hover:text-slate-800 dark:hover:text-slate-200 transition-colors text-sm" href="#">Contact Support</a>
+</div>
+</div>
+</footer>
+</body></html>

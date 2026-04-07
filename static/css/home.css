@@ -1,0 +1,119 @@
+body {
+    background: radial-gradient(circle at 12% 8%, rgba(129, 114, 254, 0.12), transparent 35%),
+        radial-gradient(circle at 88% 82%, rgba(89, 72, 211, 0.1), transparent 30%),
+        #f8f9fa;
+}
+
+.material-symbols-outlined {
+    font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+}
+
+.nav-link {
+    font-family: Manrope, sans-serif;
+    font-weight: 700;
+    color: #69727a;
+    transition: color 0.2s ease;
+}
+
+.nav-link:hover {
+    color: #5948d3;
+}
+
+.feature-card {
+    position: relative;
+    border-radius: 2rem;
+    padding: 2.5rem;
+    background: white;
+    box-shadow: 0 12px 32px rgba(45, 51, 53, 0.08);
+    transition: transform 0.3s ease, box-shadow 0.3s ease;
+}
+
+.feature-card:hover {
+    transform: translateY(-6px);
+    box-shadow: 0 20px 48px rgba(89, 72, 211, 0.14);
+}
+
+.feature-icon-wrap {
+    width: 4rem;
+    height: 4rem;
+    border-radius: 1rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 1.75rem;
+    background: #ece9ff;
+    color: #4e45a3;
+}
+
+.feature-action {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.95rem 1.35rem;
+    border-radius: 0.8rem;
+    font-weight: 700;
+    color: #fff;
+    background: linear-gradient(135deg, #5948d3 0%, #8172fe 100%);
+}
+
+.usage-card {
+    background: rgba(255, 255, 255, 0.85);
+    border: 1px solid rgba(218, 224, 236, 0.9);
+    border-radius: 1.5rem;
+    padding: 1.4rem;
+    box-shadow: 0 12px 30px rgba(45, 51, 53, 0.06);
+}
+
+.usage-label {
+    font-size: 0.78rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: #7a808a;
+    font-weight: 800;
+}
+
+.usage-title {
+    font-family: Manrope, sans-serif;
+    font-size: 1.4rem;
+    margin-top: 0.15rem;
+    margin-bottom: 1rem;
+}
+
+.usage-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.75rem;
+}
+
+.usage-grid > div {
+    background: #f8f9ff;
+    border-radius: 1rem;
+    padding: 1rem;
+    text-align: center;
+}
+
+.usage-grid span {
+    display: block;
+    font-family: Manrope, sans-serif;
+    font-size: 2rem;
+    font-weight: 800;
+    color: #5948d3;
+}
+
+.usage-grid p {
+    margin-top: 0.25rem;
+    color: #6f7784;
+    font-size: 0.85rem;
+}
+
+.usage-meta {
+    margin-top: 0.9rem;
+    color: #6f7784;
+    font-size: 0.9rem;
+}
+
+@media (max-width: 720px) {
+    .usage-grid {
+        grid-template-columns: 1fr;
+    }
+}

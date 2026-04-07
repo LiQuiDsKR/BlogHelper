@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html class="light" lang="ko">
+<head>
+    <meta charset="utf-8"/>
+    <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+    <title>{% block title %}BlogHelper{% endblock %}</title>
+    <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet"/>
+    <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet"/>
+    <script>
+      tailwind.config = {
+        darkMode: "class",
+        theme: {
+          extend: {
+            colors: {
+              primary: "#5948d3",
+              background: "#f8f9fa"
+            },
+            fontFamily: {
+              headline: ["Manrope"],
+              body: ["Inter"]
+            }
+          }
+        }
+      }
+    </script>
+    {% block head_extra %}{% endblock %}
+</head>
+<body class="bg-background font-body text-slate-800 min-h-screen flex flex-col">
+    <nav class="fixed top-0 w-full z-50 bg-white/80 backdrop-blur-xl shadow-[0_12px_32px_rgba(45,51,53,0.06)]">
+        <div class="flex justify-between items-center h-20 px-8 max-w-7xl mx-auto">
+            <a class="brand-link text-2xl font-black text-primary tracking-tighter font-headline" href="/">BlogHelper</a>
+            <div class="hidden md:flex gap-6">
+                <a class="nav-link {% if active_page == 'reply-comments' %}nav-link-active{% endif %}" href="/feature/reply-comments">대댓글 추천</a>
+                <a class="nav-link {% if active_page == 'post-comment' %}nav-link-active{% endif %}" href="/feature/post-comment">댓글 추천</a>
+            </div>
+        </div>
+    </nav>
+
+    {% block content %}{% endblock %}
+
+    {% block body_extra %}{% endblock %}
+</body>
+</html>

@@ -1,6 +1,7 @@
 # 🤖 네이버 블로그 댓글 AI 답글 추천 시스템
 
 블로그 댓글을 자동으로 분석하고, **Google Gemini AI**가 추천하는 답글을 웹 UI에서 확인할 수 있는 시스템입니다.
+메인 메뉴에서는 오늘 Gemini 사용량도 함께 확인할 수 있습니다.
 
 ---
 
@@ -42,6 +43,8 @@ cp .env.example .env
 
 ```
 GEMINI_API_KEY=YOUR_ACTUAL_API_KEY_HERE
+GEMINI_MODEL=gemini-2.5-flash
+GEMINI_DAILY_LIMIT=20
 ```
 
 ### 4️⃣ 댓글 크롤링
@@ -103,7 +106,8 @@ BlogHelper/
 ├── .env.example           # 설정 예시
 ├── README.md              # 이 파일
 ├── comments.json          # 크롤링된 모든 댓글
-└── target_comments.json   # 답글 필요한 댓글
+├── target_comments.json   # 답글 필요한 댓글
+└── gemini_usage.json      # 오늘 Gemini 사용량 기록
 ```
 
 ---
@@ -123,23 +127,16 @@ python crawler.py "포스트 URL"
 
 ### `app.py` - 웹 서버
 - 댓글 데이터를 웹으로 표시
-- Gemini API를 통한 AI 답글 생성
+- Gemini API를 통한 AI 답글/댓글 생성
+- 오늘 Gemini 사용량을 메인 메뉴에서 표시
 - 사용자가 쉽게 복사/수정할 수 있는 UI 제공
 
 **사용:**
-```bash
-python app.py
-```
-
----
-
-## ⚙️ 환경 변수 설정
-
-### `.env` 파일 예시
-
 ```env
-# Google Gemini API Key
-# https://aistudio.google.com/app/apikey 에서 생성
+GEMINI_API_KEY=sk_xxxxxxxxxxxxxxxxxxxxx
+GEMINI_MODEL=gemini-2.5-flash
+GEMINI_DAILY_LIMIT=20
+```
 GEMINI_API_KEY=sk_xxxxxxxxxxxxxxxxxxxxx
 ```
 
@@ -208,8 +205,8 @@ prompt = f"""
 **Q. 로컬호스트(localhost)가 아닌 다른 컴퓨터에서 접속할 수 있나요?**  
 A. `app.py`에서 `app.run(host='0.0.0.0', port=5000)`으로 수정하면 됩니다.
 
-**Q. Gemini API는 정말 무료인가요?**  
-A. 네, 월 60개의 요청까지 무료입니다. (자세한 정보: https://ai.google.dev/pricing)
+**Q. Gemini 사용량은 어디서 보나요?**  
+A. 메인 메뉴 상단의 사용량 카드에서 오늘 호출 횟수와 남은 추정치를 확인할 수 있습니다.
 
 **Q. 자동으로 댓글을 게시할 수 있나요?**  
 A. 보안상 자동 게시는 구현하지 않았습니다. 웹에서 답글을 복사해서 직접 입력해주세요.

@@ -1,242 +1,51 @@
-<!DOCTYPE html>
-<html lang="ko">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>본문 기반 댓글 추천</title>
-    <style>
-        :root {
-            --bg: #f3f7fb;
-            --card: #ffffff;
-            --line: #dbe3ee;
-            --ink: #1f2937;
-            --muted: #6b7280;
-            --accent: #0d5eaf;
-            --accent-2: #0a4a88;
-        }
-        * { box-sizing: border-box; margin: 0; padding: 0; }
-        body {
-            font-family: "Segoe UI", "Noto Sans KR", sans-serif;
-            background: linear-gradient(160deg, #f8fbff 0%, #edf3fa 100%);
-            color: var(--ink);
-            padding: 20px 14px 40px;
-            min-height: 100vh;
-        }
-        .container { max-width: 960px; margin: 0 auto; }
-        .topbar { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 18px; }
-        .link-btn {
-            text-decoration: none;
-            border: 1px solid var(--line);
-            background: var(--card);
-            color: var(--ink);
-            border-radius: 9px;
-            padding: 8px 12px;
-            font-size: 0.95rem;
-        }
-        .panel {
-            background: var(--card);
-            border: 1px solid var(--line);
-            border-radius: 14px;
-            box-shadow: 0 6px 18px rgba(31, 41, 55, 0.06);
-            padding: 18px;
-            margin-bottom: 14px;
-        }
-        h1 { font-size: 1.7rem; margin-bottom: 8px; }
-        .muted { color: var(--muted); }
-        .input-row { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 14px; }
-        input, select {
-            border: 1px solid var(--line);
-            border-radius: 9px;
-            padding: 11px 12px;
-            font-size: 0.95rem;
-            background: #fff;
-        }
-        #blogUrl { flex: 1; min-width: 230px; }
-        select { min-width: 120px; }
-        button {
-            border: none;
-            border-radius: 9px;
-            background: linear-gradient(135deg, var(--accent), var(--accent-2));
-            color: white;
-            padding: 11px 16px;
-            cursor: pointer;
-            font-weight: 600;
-        }
-        button:disabled { opacity: 0.6; cursor: not-allowed; }
-        .summary {
-            background: #f8fbff;
-            border: 1px solid #d9e8f8;
-            border-radius: 10px;
-            padding: 12px;
-            margin-top: 10px;
-            line-height: 1.6;
-            white-space: pre-wrap;
-            max-height: 300px;
-            overflow: auto;
-        }
-        .comment-item {
-            border: 1px solid #deebf7;
-            border-left: 4px solid #3a86d6;
-            border-radius: 10px;
-            padding: 12px;
-            margin-bottom: 10px;
-            background: #fbfdff;
-            line-height: 1.55;
-        }
-        .comment-actions { margin-top: 8px; }
-        .small-btn {
-            padding: 6px 10px;
-            background: #eaf2fb;
-            color: #20466f;
-            border: 1px solid #c9dff4;
-            border-radius: 7px;
-            cursor: pointer;
-        }
-        #error { display: none; color: #b42318; margin-top: 10px; }
-        #error.active { display: block; }
-        #loading { display: none; margin-top: 10px; color: var(--muted); }
-        #loading.active { display: block; }
-    </style>
-</head>
-<body>
-    <div class="container">
-        <div class="topbar">
-            <a class="link-btn" href="/">메뉴로</a>
-            <a class="link-btn" href="/feature/reply-comments">기능 1: 댓글 기반 대댓글</a>
-        </div>
+{% extends 'base.html' %}
+{% block title %}댓글 추천 - BlogHelper{% endblock %}
+{% block head_extra %}
+<link href="{{ url_for('static', filename='css/post_comment.css') }}" rel="stylesheet"/>
+{% endblock %}
+{% block content %}
+<main class="flex-grow pt-32 pb-20 px-6 max-w-6xl mx-auto w-full">
+    <header class="mb-12 text-center md:text-left max-w-3xl">
+        <span class="inline-flex items-center px-4 py-1.5 rounded-full bg-violet-100 text-violet-800 text-xs font-semibold tracking-wide mb-6">본문 기반 분석</span>
+        <h1 class="text-5xl md:text-6xl font-extrabold tracking-tight mb-6 leading-[1.1] font-headline">
+            심층 맥락 기반 <span class="text-primary">댓글 초안</span> 생성
+        </h1>
+        <p class="text-xl text-slate-600 leading-relaxed">포스트 본문 전체를 읽고 뉘앙스와 핵심 포인트를 반영한 댓글을 추천합니다.</p>
+    </header>
 
-        <section class="panel">
-            <h1>기능 2. 본문 기반 댓글 추천</h1>
-            <p class="muted">URL에서 iframe src를 정적으로 따라가 제목/본문을 분석하고, 본문 맥락형 댓글을 추천합니다.</p>
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
+        <section class="lg:col-span-5 panel">
+            <label class="field-label" for="blogUrl">포스트 URL</label>
+            <input id="blogUrl" placeholder="https://blog.naver.com/아이디/글번호 또는 m.blog 링크" type="url"/>
 
-            <div class="input-row">
-                <input id="blogUrl" type="text" placeholder="https://blog.naver.com/blogid/postno 또는 blogid/postno">
-                <select id="commentCount">
-                    <option value="3">3개</option>
-                    <option value="5" selected>5개</option>
-                    <option value="7">7개</option>
-                </select>
-                <button id="analyzeBtn" onclick="analyzeAndGenerate()">본문 분석 + 댓글 추천</button>
+            <label class="field-label" for="commentCount">제안 개수</label>
+            <select id="commentCount">
+                <option value="1">1개 제안</option>
+                <option selected value="3">3개 제안</option>
+                <option value="5">5개 제안</option>
+            </select>
+
+            <button id="analyzeBtn" type="button">포스트 분석 및 댓글 추천</button>
+            <p class="hint">m.blog.naver.com 링크도 자동으로 blog.naver.com으로 변환됩니다.</p>
+
+            <div class="hidden" id="loading">처리 중입니다... 잠시만 기다려주세요.</div>
+            <div class="hidden" id="error"></div>
+        </section>
+
+        <section class="lg:col-span-7 space-y-6">
+            <div class="panel hidden" id="contextPanel">
+                <h2 class="panel-title">추출된 포스트 정보</h2>
+                <p><strong>제목:</strong> <span id="postTitle"></span></p>
+                <div class="summary" id="postContent"></div>
             </div>
 
-            <div id="loading">처리 중입니다... 잠시만 기다려주세요</div>
-            <div id="error"></div>
-        </section>
-
-        <section class="panel" id="contextPanel" style="display:none;">
-            <h2 style="font-size:1.15rem; margin-bottom:8px;">추출된 포스트 정보</h2>
-            <div><strong>제목:</strong> <span id="postTitle"></span></div>
-            <div style="margin-top:8px;"><strong>본문 전체</strong></div>
-            <div class="summary" id="postContent"></div>
-        </section>
-
-        <section class="panel" id="resultPanel" style="display:none;">
-            <h2 style="font-size:1.15rem; margin-bottom:10px;">추천 댓글</h2>
-            <div id="commentList"></div>
+            <div class="panel hidden" id="resultPanel">
+                <h2 class="panel-title">추천 댓글</h2>
+                <div id="commentList"></div>
+            </div>
         </section>
     </div>
+</main>
 
-    <script>
-        const API_BASE = '/api';
-
-        function setLoading(isLoading) {
-            const loading = document.getElementById('loading');
-            const btn = document.getElementById('analyzeBtn');
-            loading.classList.toggle('active', isLoading);
-            btn.disabled = isLoading;
-        }
-
-        function showError(message) {
-            const el = document.getElementById('error');
-            el.textContent = message;
-            el.classList.add('active');
-        }
-
-        function hideError() {
-            document.getElementById('error').classList.remove('active');
-        }
-
-        function copyText(text) {
-            navigator.clipboard.writeText(text).then(() => {
-                alert('댓글을 복사했습니다.');
-            }).catch((e) => showError('복사 실패: ' + e.message));
-        }
-
-        async function analyzeAndGenerate() {
-            hideError();
-            setLoading(true);
-
-            const url = document.getElementById('blogUrl').value.trim();
-            const count = parseInt(document.getElementById('commentCount').value, 10);
-
-            if (!url) {
-                showError('URL을 입력해주세요.');
-                setLoading(false);
-                return;
-            }
-
-            try {
-                const fetchResponse = await fetch(`${API_BASE}/fetch-post-content`, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ url })
-                });
-
-                const fetchData = await fetchResponse.json();
-                if (!fetchData.success) {
-                    showError(fetchData.error || '포스트 추출 실패');
-                    setLoading(false);
-                    return;
-                }
-
-                const context = fetchData.context;
-                document.getElementById('postTitle').textContent = context.post_title || '(제목 없음)';
-                document.getElementById('postContent').textContent = context.post_content || '(본문 없음)';
-                document.getElementById('contextPanel').style.display = 'block';
-
-                const genResponse = await fetch(`${API_BASE}/generate-post-comments`, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({
-                        post_title: context.post_title,
-                        post_content: context.post_content,
-                        count
-                    })
-                });
-
-                const genData = await genResponse.json();
-                if (!genData.success) {
-                    showError(genData.error || '댓글 생성 실패');
-                    setLoading(false);
-                    return;
-                }
-
-                const list = document.getElementById('commentList');
-                list.innerHTML = '';
-                genData.comments.forEach((comment) => {
-                    const div = document.createElement('div');
-                    div.className = 'comment-item';
-                    div.textContent = comment;
-
-                    const actionWrap = document.createElement('div');
-                    actionWrap.className = 'comment-actions';
-                    const btn = document.createElement('button');
-                    btn.className = 'small-btn';
-                    btn.textContent = '복사';
-                    btn.onclick = () => copyText(comment);
-                    actionWrap.appendChild(btn);
-                    div.appendChild(actionWrap);
-
-                    list.appendChild(div);
-                });
-
-                document.getElementById('resultPanel').style.display = 'block';
-            } catch (error) {
-                showError('요청 실패: ' + error.message);
-            } finally {
-                setLoading(false);
-            }
-        }
-    </script>
-</body>
-</html>
+<script src="{{ url_for('static', filename='js/post_comment.js') }}"></script>
+{% endblock %}

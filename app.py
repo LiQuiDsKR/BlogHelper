@@ -7,10 +7,16 @@ import json
 import os
 import re
 from dotenv import load_dotenv
-import google.generativeai as genai
 import sys
+from datetime import datetime, date
 from urllib.request import Request, urlopen
 from urllib.parse import urljoin, urlparse, urlunparse
+from urllib.error import HTTPError, URLError
+
+try:
+    import google.generativeai as genai
+except Exception:
+    genai = None
 
 # crawler 모듈 import
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -20,15 +26,104 @@ load_dotenv()
 
 app = Flask(__name__)
 
-# Gemini API 설정
+GEMINI_MODEL = os.getenv('GEMINI_MODEL', 'gemini-2.5-flash')
 GEMINI_API_KEY = os.getenv('GEMINI_API_KEY')
-if GEMINI_API_KEY:
+GEMINI_USAGE_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'gemini_usage.json')
+GEMINI_DAILY_LIMIT = int(os.getenv('GEMINI_DAILY_LIMIT', '20'))
+
+gemini_model = None
+if genai and GEMINI_API_KEY:
     genai.configure(api_key=GEMINI_API_KEY)
-    model = genai.GenerativeModel('gemini-2.5-flash')
+    gemini_model = genai.GenerativeModel(GEMINI_MODEL)
 else:
     print("[!] GEMINI_API_KEY를 찾을 수 없습니다.")
     print("[*] .env 파일에 GEMINI_API_KEY를 설정해주세요.")
-    model = None
+
+
+def get_today_iso():
+    return date.today().isoformat()
+
+
+def load_gemini_usage():
+    """오늘 Gemini 사용량 로드"""
+    default_data = {
+        'date': get_today_iso(),
+        'attempts': 0,
+        'successes': 0,
+        'failures': 0,
+        'last_used_at': None,
+        'last_error': None,
+        'last_status': None,
+        'model': GEMINI_MODEL,
+    }
+
+    try:
+        with open(GEMINI_USAGE_FILE, 'r', encoding='utf-8') as f:
+            data = json.load(f)
+    except FileNotFoundError:
+        return default_data
+    except Exception:
+        return default_data
+
+    if data.get('date') != get_today_iso():
+        return default_data
+
+    data.setdefault('attempts', 0)
+    data.setdefault('successes', 0)
+    data.setdefault('failures', 0)
+    data.setdefault('last_used_at', None)
+    data.setdefault('last_error', None)
+    data.setdefault('last_status', None)
+    data['model'] = GEMINI_MODEL
+    return data
+
+
+def save_gemini_usage(data):
+    """Gemini 사용량 저장"""
+    payload = dict(data)
+    payload['date'] = get_today_iso()
+    payload['model'] = GEMINI_MODEL
+
+    with open(GEMINI_USAGE_FILE, 'w', encoding='utf-8') as f:
+        json.dump(payload, f, ensure_ascii=False, indent=2)
+
+
+def call_gemini_generate(prompt):
+    """Gemini API 호출"""
+    if not gemini_model:
+        raise RuntimeError('Gemini가 설정되지 않았습니다.')
+
+    usage = load_gemini_usage()
+    usage['attempts'] = int(usage.get('attempts', 0)) + 1
+    usage['last_used_at'] = datetime.now().isoformat(timespec='seconds')
+    usage['last_status'] = '진행중'
+    save_gemini_usage(usage)
+
+    try:
+        response = gemini_model.generate_content(prompt)
+        text = (response.text or '').strip()
+        if not text:
+            raise RuntimeError('Gemini 응답이 비어 있습니다.')
+
+        usage = load_gemini_usage()
+        usage['successes'] = int(usage.get('successes', 0)) + 1
+        usage['last_used_at'] = datetime.now().isoformat(timespec='seconds')
+        usage['last_error'] = None
+        usage['last_status'] = '200'
+        save_gemini_usage(usage)
+        return text
+    except Exception as e:
+        usage = load_gemini_usage()
+        usage['failures'] = int(usage.get('failures', 0)) + 1
+        usage['last_used_at'] = datetime.now().isoformat(timespec='seconds')
+        usage['last_error'] = str(e)
+        lowered = str(e).lower()
+        if '429' in lowered or 'quota' in lowered or 'rate limit' in lowered:
+            usage['last_status'] = '429'
+        else:
+            usage['last_status'] = '실패'
+        save_gemini_usage(usage)
+        raise
 
 
 def is_hidden_comment(comment):
@@ -97,12 +192,14 @@ def normalize_blog_url(raw_url):
 
 
 def format_model_error(error):
-    """Gemini 오류를 사용자 친화 메시지로 변환"""
+    """AI 오류를 사용자 친화 메시지로 변환"""
     message = str(error)
     lowered = message.lower()
 
     if '429' in lowered or 'quota' in lowered or 'rate limit' in lowered:
         return 'API 사용량 한도를 초과했습니다. 잠시 후 다시 시도해주세요. 무료 티어는 일일 요청 제한이 있습니다.'
+    if 'gemini' in lowered and ('api key' in lowered or 'not configured' in lowered):
+        return 'Gemini API 키가 설정되지 않았습니다. .env 파일을 확인해주세요.'
 
     return f'AI 생성 중 오류가 발생했습니다: {message}'
 
@@ -283,9 +380,6 @@ def parse_generated_comments(response_text):
 
 def generate_post_comments(post_title, post_content, count=5):
     """제목/본문 전체 기반 댓글 생성"""
-    if not model:
-        return []
-
     prompt = f"""당신은 네이버 블로그 이웃입니다. 아래 포스트를 읽고 자연스러운 댓글 {count}개를 작성해주세요.
 댓글은 서로 다른 관점으로 작성하고, 각 댓글은 1~2문장으로 작성합니다.
 과장된 칭찬만 반복하지 말고, 본문 핵심 포인트를 반영해주세요.
@@ -305,8 +399,7 @@ def generate_post_comments(post_title, post_content, count=5):
 """
 
     try:
-        response = model.generate_content(prompt)
-        text = (response.text or '').strip()
+        text = call_gemini_generate(prompt)
         parsed = parse_generated_comments(text)
         if not parsed:
             raise RuntimeError('댓글 생성 결과가 비어 있습니다.')
@@ -326,9 +419,6 @@ def generate_reply(comment_content, commenter_name, post_title='', post_summary=
     Returns:
         생성된 답글 텍스트
     """
-    if not model:
-        return "⚠️ API 키가 설정되지 않았습니다."
-    
     post_context = build_post_context_text(post_title, post_summary)
 
     prompt = f"""당신은 네이버 블로그 주인입니다. 아래 댓글에 대한 친근하고 정중한 답글을 작성해주세요.
@@ -351,8 +441,7 @@ def generate_reply(comment_content, commenter_name, post_title='', post_summary=
 답글:"""
     
     try:
-        response = model.generate_content(prompt)
-        return response.text.strip()
+        return call_gemini_generate(prompt)
     except Exception as e:
         return f"⚠️ {format_model_error(e)}"
 
@@ -367,9 +456,6 @@ def generate_all_replies(comments, post_title='', post_summary=''):
     Returns:
         댓글별 생성된 답글 딕셔너리 {index: reply_text}
     """
-    if not model:
-        return {}
-    
     # 모든 댓글을 하나의 프롬프트로 처리
     comments_text = ""
     for idx, comment in enumerate(comments):
@@ -410,8 +496,7 @@ def generate_all_replies(comments, post_title='', post_summary=''):
 답글들:"""
     
     try:
-        response = model.generate_content(prompt)
-        response_text = response.text.strip()
+        response_text = call_gemini_generate(prompt)
         
         # 응답 파싱: [답글 1], [답글 2], ... 형식으로 분리
         replies = {}
@@ -445,22 +530,53 @@ def generate_all_replies(comments, post_title='', post_summary=''):
         raise RuntimeError(format_model_error(e))
 
 
+def call_gemini_generate(prompt):
+    """Gemini API 호출 및 사용량 기록"""
+    if not gemini_model:
+        raise RuntimeError('Gemini가 설정되지 않았습니다.')
+
+    usage = load_gemini_usage()
+    usage['attempts'] = int(usage.get('attempts', 0)) + 1
+    usage['last_used_at'] = datetime.now().isoformat(timespec='seconds')
+    save_gemini_usage(usage)
+
+    try:
+        response = gemini_model.generate_content(prompt)
+        text = (response.text or '').strip()
+        if not text:
+            raise RuntimeError('Gemini 응답이 비어 있습니다.')
+
+        usage = load_gemini_usage()
+        usage['successes'] = int(usage.get('successes', 0)) + 1
+        usage['last_used_at'] = datetime.now().isoformat(timespec='seconds')
+        usage['last_error'] = None
+        save_gemini_usage(usage)
+        return text
+    except Exception as e:
+        usage = load_gemini_usage()
+        usage['failures'] = int(usage.get('failures', 0)) + 1
+        usage['last_used_at'] = datetime.now().isoformat(timespec='seconds')
+        usage['last_error'] = str(e)
+        save_gemini_usage(usage)
+        raise
+
+
 @app.route('/')
 def index():
     """메뉴 홈"""
-    return render_template('index.html')
+    return render_template('index.html', active_page='home')
 
 
 @app.route('/feature/reply-comments')
 def feature_reply_comments():
     """기능 1: 댓글 기반 대댓글 추천"""
-    return render_template('reply_comments.html')
+    return render_template('reply_comments.html', active_page='reply-comments')
 
 
 @app.route('/feature/post-comment')
 def feature_post_comment():
     """기능 2: 제목/본문 기반 댓글 추천"""
-    return render_template('post_comment.html')
+    return render_template('post_comment.html', active_page='post-comment')
 
 
 @app.route('/api/comments')
@@ -473,6 +589,31 @@ def api_comments():
         'count': len(comments),
         'comments': comments,
         'metadata': target_data.get('metadata', {})
+    })
+
+
+@app.route('/api/gemini-usage')
+def api_gemini_usage():
+    """오늘 Gemini 사용량 조회"""
+    usage = load_gemini_usage()
+    attempts = int(usage.get('attempts', 0))
+    successes = int(usage.get('successes', 0))
+    failures = int(usage.get('failures', 0))
+    remaining = max(GEMINI_DAILY_LIMIT - attempts, 0)
+
+    return jsonify({
+        'success': True,
+        'usage': {
+            'date': usage.get('date'),
+            'model': usage.get('model', GEMINI_MODEL),
+            'attempts': attempts,
+            'successes': successes,
+            'failures': failures,
+            'remaining': remaining,
+            'daily_limit': GEMINI_DAILY_LIMIT,
+            'last_used_at': usage.get('last_used_at'),
+            'last_status': usage.get('last_status') or ('200' if successes > 0 and failures == 0 else '실패' if failures > 0 else None),
+        }
     })
 
 
@@ -685,6 +826,9 @@ if __name__ == '__main__':
     print("\n" + "="*70)
     print("네이버 블로그 댓글 AI 추천 시스템")
     print("="*70)
+    print(f"[*] GEMINI_MODEL: {GEMINI_MODEL} / key={'설정됨' if GEMINI_API_KEY else '미설정'}")
+    usage = load_gemini_usage()
+    print(f"[*] 오늘 Gemini 사용량: {usage.get('attempts', 0)}/{GEMINI_DAILY_LIMIT}")
     print("\n[*] Flask 서버 시작...")
     print("[+] http://localhost:5000 에서 접속 가능합니다")
     print("\n[!] Ctrl+C로 종료\n")
